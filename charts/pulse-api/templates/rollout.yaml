@@ -1,21 +1,21 @@
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
 metadata:
-  name: {{ .Chart.Name }}
+  name: pulse-api
   labels:
-    app: {{ .Chart.Name }}
+    app: pulse-api
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
     matchLabels:
-      app: {{ .Chart.Name }}
+      app: pulse-api
   template:
     metadata:
       labels:
-        app: {{ .Chart.Name }}
+        app: pulse-api
     spec:
       containers:
-        - name: {{ .Chart.Name }}
+        - name: pulse-api
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
@@ -34,3 +34,11 @@ spec:
             httpGet:
               path: /health
               port: {{ .Values.service.port }}
+  strategy:
+    canary:
+      steps:
+        - setWeight: 25
+        - pause: {}
+        - setWeight: 50
+        - pause:
+            duration: 10s
