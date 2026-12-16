@@ -1,0 +1,14 @@
+replicaCount: 1
+
+image:
+  repository: pulse-api
+  tag: v1
+  pullPolicy: Never
+
+env:
+  PORT: "3000"
+  REDIS_URL: "redis://redis:6379"
+  APP_VERSION: "v1-gitops"
+
+redis:
+  enabled: true
