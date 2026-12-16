@@ -42,3 +42,6 @@ spec:
         - setWeight: 50
         - pause:
             duration: 10s
+        - setWeight: 75
+        - pause:
+            duration: 10s
