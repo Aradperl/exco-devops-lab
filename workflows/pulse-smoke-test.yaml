@@ -1,0 +1,62 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Workflow
+metadata:
+  generateName: pulse-smoke-test-
+  namespace: pulse-dev
+spec:
+  entrypoint: smoke-dag
+  serviceAccountName: default
+  templates:
+    - name: smoke-dag
+      dag:
+        tasks:
+          - name: check-health
+            template: check-health
+          - name: check-redis-roundtrip
+            depends: check-health
+            template: check-redis-roundtrip
+          - name: report-summary
+            depends: check-redis-roundtrip
+            template: report-summary
+
+    - name: check-health
+      container:
+        image: curlimages/curl:8.11.1
+        command: [sh, -c]
+        args:
+          - |
+            curl -sf http://pulse-api.pulse-dev.svc.cluster.local:3000/health
+            echo
+
+    - name: check-redis-roundtrip
+      container:
+        image: curlimages/curl:8.11.1
+        command: [sh, -c]
+        args:
+          - |
+            set -eu
+            base=http://pulse-api.pulse-dev.svc.cluster.local:3000
+            before=$(curl -sf "$base/count")
+            echo "count before: $before"
+            hit=$(curl -sf -X POST "$base/hit")
+            echo "hit response: $hit"
+            after=$(curl -sf "$base/count")
+            echo "count after: $after"
+            before_n=$(printf '%s' "$before" | sed -n 's/.*"count":\([0-9][0-9]*\).*/\1/p')
+            after_n=$(printf '%s' "$after" | sed -n 's/.*"count":\([0-9][0-9]*\).*/\1/p')
+            if [ -z "$before_n" ] || [ -z "$after_n" ] || [ "$after_n" -le "$before_n" ]; then
+              echo "redis roundtrip failed: count did not increase" >&2
+              exit 1
+            fi
+            echo "redis roundtrip ok: $before_n -> $after_n"
+
+    - name: report-summary
+      container:
+        image: alpine:3.20
+        command: [sh, -c]
+        args:
+          - |
+            echo "post-deploy checks passed"
+            echo "service: pulse-api"
+            echo "namespace: pulse-dev"
+            echo "checks: GET /health, POST /hit, GET /count"
