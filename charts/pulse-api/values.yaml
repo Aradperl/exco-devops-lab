@@ -1,0 +1,20 @@
+replicaCount: 1
+
+image:
+  repository: pulse-api
+  tag: v1
+  pullPolicy: Never
+
+service:
+  type: ClusterIP
+  port: 3000
+
+env:
+  PORT: "3000"
+  REDIS_URL: "redis://redis:6379"
+  APP_VERSION: "v1"
+
+redis:
+  enabled: true
+  image: redis:7-alpine
+  port: 6379
